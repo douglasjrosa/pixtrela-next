@@ -53,6 +53,88 @@ export type CreateTaskInput = {
   lotNumber?: number | null;
 };
 
+type TaskTx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+async function applyActiveTemplateToTask(
+  tx: TaskTx,
+  task: { id: string; qty: number },
+  code: string,
+): Promise<boolean> {
+  const [template] = await tx
+    .select()
+    .from(templateTasks)
+    .where(and(eq(templateTasks.code, code), eq(templateTasks.active, true)))
+    .limit(1);
+
+  if (!template) return false;
+
+  const templateRows = await tx
+    .select()
+    .from(templateSubTasks)
+    .where(eq(templateSubTasks.templateTaskId, template.id))
+    .orderBy(asc(templateSubTasks.index));
+
+  if (templateRows.length === 0) return false;
+
+  const createdByIndex = new Map<number, string>();
+  let totalExpected = 0;
+  const subTaskValues = templateRows.map((row) => {
+    const scaled = scaleTemplateSubTaskForTask({
+      templateQty: row.qty,
+      templateExpectedTime: row.expectedTime,
+      taskQty: task.qty,
+    });
+    totalExpected += scaled.expectedTime;
+    return {
+      taskId: task.id,
+      name: row.name,
+      qty: scaled.qty,
+      index: row.index,
+      expectedTime: scaled.expectedTime,
+      sharingType: row.sharingType,
+      maxSameTimeWorkers: row.maxSameTimeWorkers,
+      linkedToPrevious: row.linkedToPrevious,
+      subTaskCategoryId: row.subTaskCategoryId,
+    };
+  });
+
+  const createdRows = await tx
+    .insert(subTasks)
+    .values(subTaskValues)
+    .returning({ id: subTasks.id, index: subTasks.index });
+  for (const created of createdRows) {
+    createdByIndex.set(created.index, created.id);
+  }
+
+  const dependencyValues: Array<{
+    subTaskId: string;
+    dependsOnSubTaskId: string;
+  }> = [];
+  for (const row of templateRows) {
+    const subId = createdByIndex.get(row.index);
+    if (!subId) continue;
+    for (const depIndex of row.dependencyIndexes ?? []) {
+      const depId = createdByIndex.get(depIndex);
+      if (!depId) continue;
+      dependencyValues.push({
+        subTaskId: subId,
+        dependsOnSubTaskId: depId,
+      });
+    }
+  }
+  if (dependencyValues.length > 0) {
+    await tx.insert(subTaskDependencies).values(dependencyValues);
+  }
+
+  await tx
+    .update(tasks)
+    .set({ totalExpectedTime: totalExpected, updatedAt: new Date() })
+    .where(eq(tasks.id, task.id));
+
+  await runTaskSubTaskSyncRoutine(task.id, tx as unknown as Db);
+  return true;
+}
+
 export async function createTask(
   input: CreateTaskInput,
   db?: Db,
@@ -78,81 +160,7 @@ export async function createTask(
 
     const code = input.templateTaskCode?.trim();
     if (code) {
-      const [template] = await tx
-        .select()
-        .from(templateTasks)
-        .where(and(eq(templateTasks.code, code), eq(templateTasks.active, true)))
-        .limit(1);
-
-      if (template) {
-        const templateRows = await tx
-          .select()
-          .from(templateSubTasks)
-          .where(eq(templateSubTasks.templateTaskId, template.id))
-          .orderBy(asc(templateSubTasks.index));
-
-        const createdByIndex = new Map<number, string>();
-        let totalExpected = 0;
-        const subTaskValues = templateRows.map((row) => {
-          const scaled = scaleTemplateSubTaskForTask({
-            templateQty: row.qty,
-            templateExpectedTime: row.expectedTime,
-            taskQty: qty,
-          });
-          totalExpected += scaled.expectedTime;
-          return {
-            taskId: task.id,
-            name: row.name,
-            qty: scaled.qty,
-            index: row.index,
-            expectedTime: scaled.expectedTime,
-            sharingType: row.sharingType,
-            maxSameTimeWorkers: row.maxSameTimeWorkers,
-            linkedToPrevious: row.linkedToPrevious,
-            subTaskCategoryId: row.subTaskCategoryId,
-          };
-        });
-
-        if (subTaskValues.length > 0) {
-          const createdRows = await tx
-            .insert(subTasks)
-            .values(subTaskValues)
-            .returning({ id: subTasks.id, index: subTasks.index });
-          for (const created of createdRows) {
-            createdByIndex.set(created.index, created.id);
-          }
-        }
-
-        const dependencyValues: Array<{
-          subTaskId: string;
-          dependsOnSubTaskId: string;
-        }> = [];
-        for (const row of templateRows) {
-          const subId = createdByIndex.get(row.index);
-          if (!subId) continue;
-          for (const depIndex of row.dependencyIndexes ?? []) {
-            const depId = createdByIndex.get(depIndex);
-            if (!depId) continue;
-            dependencyValues.push({
-              subTaskId: subId,
-              dependsOnSubTaskId: depId,
-            });
-          }
-        }
-        if (dependencyValues.length > 0) {
-          await tx.insert(subTaskDependencies).values(dependencyValues);
-        }
-
-        await tx
-          .update(tasks)
-          .set({ totalExpectedTime: totalExpected, updatedAt: new Date() })
-          .where(eq(tasks.id, task.id));
-
-        await runTaskSubTaskSyncRoutine(
-          task.id,
-          tx as unknown as Db,
-        );
-      }
+      await applyActiveTemplateToTask(tx, task, code);
     }
 
     const [fresh] = await tx
@@ -162,6 +170,47 @@ export async function createTask(
       .limit(1);
     return fresh;
   });
+}
+
+/**
+ * Applies the active template for a task's `templateTaskCode` when the task
+ * still has no subtasks (e.g. after deferred RBX template creation).
+ */
+export async function materializeTemplateSubTasksOntoTask(
+  taskId: string,
+  db: Db = getDb(),
+): Promise<{ applied: boolean }> {
+  return db.transaction(async (tx) => {
+    const [task] = await tx
+      .select()
+      .from(tasks)
+      .where(eq(tasks.id, taskId))
+      .limit(1);
+    if (!task) return { applied: false };
+
+    const code = task.templateTaskCode?.trim();
+    if (!code) return { applied: false };
+
+    const [existing] = await tx
+      .select({ value: count() })
+      .from(subTasks)
+      .where(eq(subTasks.taskId, taskId));
+    if ((existing?.value ?? 0) > 0) return { applied: false };
+
+    const applied = await applyActiveTemplateToTask(tx, task, code);
+    return { applied };
+  });
+}
+
+export async function countSubTasksForTask(
+  taskId: string,
+  db: Db = getDb(),
+): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(subTasks)
+    .where(eq(subTasks.taskId, taskId));
+  return row?.value ?? 0;
 }
 
 export async function listTasks(db: Db = getDb()) {

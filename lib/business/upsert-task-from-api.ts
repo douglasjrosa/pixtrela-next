@@ -1,6 +1,7 @@
 import { ensureTemplateForTaskCode } from "@/lib/templates/ensure-template-for-task-code";
 import { applyAutoStepTaskOrderingAfterTaskChange } from "@/lib/business/apply-step-task-order";
 import { resolveDefaultStepDocumentId } from "@/lib/business/default-task-step";
+import type { HydrateCrmTaskTemplateFromRbxInput } from "@/lib/business/hydrate-crm-task-template-from-rbx";
 import type { ApiTaskUpsertInput } from "@/lib/schemas/api-task";
 import {
   crmPedidoIdFromExternalKey,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/schemas/api-task";
 import { listSteps } from "@/lib/repos/steps";
 import {
+  countSubTasksForTask,
   createTask,
   findTaskByExternalKey,
   getNextActiveTaskIndex,
@@ -19,6 +21,7 @@ export type UpsertTaskFromApiResult = {
   action: "created" | "updated" | "skipped";
   taskId: string;
   templateSource?: "legacy" | "existing" | "payload" | "rbx";
+  deferredRbxHydrate?: HydrateCrmTaskTemplateFromRbxInput;
 };
 
 async function loadDefaultStepId(): Promise<string> {
@@ -50,9 +53,33 @@ function taskNeedsUpdate(
   );
 }
 
+function buildDeferredHydrate(
+  taskId: string,
+  input: ApiTaskUpsertInput,
+): HydrateCrmTaskTemplateFromRbxInput {
+  return {
+    taskId,
+    code: input.templateTaskCode,
+    fallbackName: input.name,
+    versions: (input.versions ?? []).map(String),
+    template: toBoxTemplateData(input.template),
+  };
+}
+
+async function deferredHydrateIfTaskEmpty(
+  taskId: string,
+  input: ApiTaskUpsertInput,
+): Promise<HydrateCrmTaskTemplateFromRbxInput | undefined> {
+  const subTaskCount = await countSubTasksForTask(taskId);
+  if (subTaskCount > 0) return undefined;
+  return buildDeferredHydrate(taskId, input);
+}
+
 /**
  * Idempotent task upsert for the CRM REST API (`externalKey`).
  * Ensures template via legacy → existing shell → payload before create.
+ * When only RBX can supply the template, defers that fetch so the API can
+ * acknowledge quickly and hydrate subtasks in the background.
  */
 export async function upsertTaskFromApi(
   input: ApiTaskUpsertInput,
@@ -60,7 +87,17 @@ export async function upsertTaskFromApi(
   const existing = await findTaskByExternalKey(input.externalKey);
   if (existing) {
     if (!taskNeedsUpdate(existing, input)) {
-      return { action: "skipped", taskId: existing.id };
+      const deferredRbxHydrate = await deferredHydrateIfTaskEmpty(
+        existing.id,
+        input,
+      );
+      return {
+        action: "skipped",
+        taskId: existing.id,
+        ...(deferredRbxHydrate
+          ? { templateSource: "rbx" as const, deferredRbxHydrate }
+          : {}),
+      };
     }
     const before = await getTaskById(existing.id);
     await updateCrmPedidoTaskFields(existing.id, {
@@ -82,7 +119,17 @@ export async function upsertTaskFromApi(
         },
       });
     }
-    return { action: "updated", taskId: existing.id };
+    const deferredRbxHydrate = await deferredHydrateIfTaskEmpty(
+      existing.id,
+      input,
+    );
+    return {
+      action: "updated",
+      taskId: existing.id,
+      ...(deferredRbxHydrate
+        ? { templateSource: "rbx" as const, deferredRbxHydrate }
+        : {}),
+    };
   }
 
   const templatePayload = toBoxTemplateData(input.template);
@@ -91,6 +138,7 @@ export async function upsertTaskFromApi(
     fallbackName: input.name,
     versions: (input.versions ?? []).map(String),
     template: templatePayload,
+    deferRbx: true,
   });
 
   const defaultStepId = await loadDefaultStepId();
@@ -109,6 +157,15 @@ export async function upsertTaskFromApi(
     crmItemKey: input.externalKey,
     lotNumber: input.lotNumber,
   });
+
+  if ("deferred" in ensured && ensured.deferred) {
+    return {
+      action: "created",
+      taskId: created.id,
+      templateSource: "rbx",
+      deferredRbxHydrate: buildDeferredHydrate(created.id, input),
+    };
+  }
 
   return {
     action: "created",

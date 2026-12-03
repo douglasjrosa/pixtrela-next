@@ -63,10 +63,16 @@ export function resolveTemplateSourceCodes(
   return codes;
 }
 
-export type EnsureTemplateForTaskCodeResult = {
-  templateId: string;
-  source: "legacy" | "existing" | "payload" | "rbx";
-};
+export type EnsureTemplateForTaskCodeResult =
+  | {
+      templateId: string;
+      source: "legacy" | "existing" | "payload" | "rbx";
+      deferred?: false;
+    }
+  | {
+      deferred: true;
+      source: "rbx";
+    };
 
 async function findCloneableAncestorCode(
   code: string,
@@ -197,6 +203,9 @@ async function loadCreatePayload(input: {
  * 3. Create from CRM payload snapshot
  * 4. Fetch from legacy RBX when no payload was sent
  *
+ * When `deferRbx` is true and steps 1–3 miss, returns `{ deferred: true }`
+ * without calling RBX so the caller can acknowledge first and hydrate later.
+ *
  * Concurrent posts for the same code take a Postgres advisory lock so only
  * one create/clone runs; losers reuse the winner (or recover from unique).
  */
@@ -205,6 +214,7 @@ export async function ensureTemplateForTaskCode(input: {
   fallbackName: string;
   versions?: readonly string[];
   template?: BoxTemplateData | null;
+  deferRbx?: boolean;
 }): Promise<EnsureTemplateForTaskCodeResult> {
   const code = input.code.trim();
   if (!code) {
@@ -218,9 +228,29 @@ export async function ensureTemplateForTaskCode(input: {
   }
 
   const ancestorPeek = await findCloneableAncestorCode(code, versions);
-  const loaded = ancestorPeek
-    ? { templatePayload: input.template ?? null, source: "payload" as const }
-    : await loadCreatePayload({ code, template: input.template });
+  if (ancestorPeek) {
+    return withTemplateCodeLock(code, (db) =>
+      ensureUnderLock(
+        {
+          code,
+          fallbackName: input.fallbackName,
+          versions,
+          templatePayload: input.template ?? null,
+          source: "payload",
+        },
+        db,
+      ),
+    );
+  }
+
+  if (!input.template && input.deferRbx) {
+    return { deferred: true, source: "rbx" };
+  }
+
+  const loaded = await loadCreatePayload({
+    code,
+    template: input.template,
+  });
 
   return withTemplateCodeLock(code, (db) =>
     ensureUnderLock(

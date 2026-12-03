@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 
 import { verifyCrmApiToken } from "@/lib/api/crm-api-auth";
 import { deleteTasksFromApiByCrmPedidoId } from "@/lib/business/delete-tasks-from-api";
+import { hydrateCrmTaskTemplateFromRbx } from "@/lib/business/hydrate-crm-task-template-from-rbx";
 import { upsertTaskFromApi } from "@/lib/business/upsert-task-from-api";
 import { auditBug, scheduleCrmTasksLog } from "@/lib/logs/record-log";
 import { apiTaskUpsertSchema } from "@/lib/schemas/api-task";
@@ -69,7 +70,23 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     const result = await upsertTaskFromApi(parsed.data);
     scheduleCrmTasksLog();
-    after(() => {
+    after(async () => {
+      if (result.deferredRbxHydrate) {
+        try {
+          await hydrateCrmTaskTemplateFromRbx(result.deferredRbxHydrate);
+        } catch (error) {
+          await auditBug({
+            route: "/api/tasks",
+            operation: "crm.hydrate_template",
+            error,
+            immediate: true,
+            ids: {
+              taskId: result.deferredRbxHydrate.taskId,
+              templateTaskCode: result.deferredRbxHydrate.code,
+            },
+          });
+        }
+      }
       revalidateTag("drizzle:tasks", "default");
       revalidateTag("drizzle:steps", "default");
       revalidatePath("/board");

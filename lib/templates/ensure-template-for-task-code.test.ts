@@ -234,6 +234,22 @@ describe("ensureTemplateForTaskCode", () => {
     expect(result).toMatchObject({ templateId: "rbx-new", source: "rbx" });
   });
 
+  it("defers RBX fetch when deferRbx is set and no payload exists", async () => {
+    findTemplateWithSubTasksByCode.mockResolvedValue(null);
+    findTemplateByCode.mockResolvedValue(null);
+
+    const result = await ensureTemplateForTaskCode({
+      code: "30",
+      fallbackName: "Box",
+      deferRbx: true,
+    });
+
+    expect(result).toEqual({ deferred: true, source: "rbx" });
+    expect(fetchBoxTemplateData).not.toHaveBeenCalled();
+    expect(withTemplateCodeLock).not.toHaveBeenCalled();
+    expect(createTemplateTask).not.toHaveBeenCalled();
+  });
+
   it("reuses the winner when create hits a unique violation", async () => {
     findTemplateWithSubTasksByCode.mockResolvedValue(null);
     findTemplateByCode

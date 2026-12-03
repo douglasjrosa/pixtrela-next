@@ -6,6 +6,7 @@ const updateCrmPedidoTaskFields = vi.fn();
 const createTask = vi.fn();
 const getTaskById = vi.fn();
 const getNextActiveTaskIndex = vi.fn();
+const countSubTasksForTask = vi.fn();
 const listSteps = vi.fn();
 const applyAutoStepTaskOrderingAfterTaskChange = vi.fn();
 
@@ -22,6 +23,7 @@ vi.mock("@/lib/repos/tasks", () => ({
   getTaskById: (...args: unknown[]) => getTaskById(...args),
   getNextActiveTaskIndex: (...args: unknown[]) =>
     getNextActiveTaskIndex(...args),
+  countSubTasksForTask: (...args: unknown[]) => countSubTasksForTask(...args),
 }));
 
 vi.mock("@/lib/repos/steps", () => ({
@@ -59,6 +61,8 @@ describe("upsertTaskFromApi", () => {
     createTask.mockReset();
     getTaskById.mockReset();
     getNextActiveTaskIndex.mockReset();
+    countSubTasksForTask.mockReset();
+    countSubTasksForTask.mockResolvedValue(0);
     listSteps.mockReset();
     applyAutoStepTaskOrderingAfterTaskChange.mockReset();
   });
@@ -118,6 +122,7 @@ describe("upsertTaskFromApi", () => {
         fallbackName: baseInput.name,
         versions: ["16377"],
         template: baseInput.template,
+        deferRbx: true,
       }),
     );
     expect(createTask).toHaveBeenCalledWith(
@@ -132,6 +137,34 @@ describe("upsertTaskFromApi", () => {
     );
   });
 
+  it("creates task and schedules deferred RBX hydrate when template is missing", async () => {
+    findTaskByExternalKey.mockResolvedValue(null);
+    ensureTemplateForTaskCode.mockResolvedValue({
+      deferred: true,
+      source: "rbx",
+    });
+    listSteps.mockResolvedValue([{ id: "s1", name: "Fila" }]);
+    getNextActiveTaskIndex.mockResolvedValue(1);
+    createTask.mockResolvedValue({ id: "new-empty" });
+
+    const inputWithoutTemplate = {
+      ...baseInput,
+      template: undefined,
+    };
+    const result = await upsertTaskFromApi(inputWithoutTemplate);
+
+    expect(result.action).toBe("created");
+    expect(result.taskId).toBe("new-empty");
+    expect(result.templateSource).toBe("rbx");
+    expect(result.deferredRbxHydrate).toEqual({
+      taskId: "new-empty",
+      code: "16378",
+      fallbackName: baseInput.name,
+      versions: ["16377"],
+      template: null,
+    });
+  });
+
   it("skips update when fields are unchanged", async () => {
     findTaskByExternalKey.mockResolvedValue({
       id: "t1",
@@ -140,10 +173,37 @@ describe("upsertTaskFromApi", () => {
       deliveryDate: baseInput.deliveryDate,
       lotNumber: baseInput.lotNumber,
     });
+    countSubTasksForTask.mockResolvedValue(3);
 
     const result = await upsertTaskFromApi(baseInput);
     expect(result.action).toBe("skipped");
     expect(result.taskId).toBe("t1");
+    expect(result.deferredRbxHydrate).toBeUndefined();
     expect(updateCrmPedidoTaskFields).not.toHaveBeenCalled();
+  });
+
+  it("schedules deferred hydrate when skipped task still has no subtasks", async () => {
+    findTaskByExternalKey.mockResolvedValue({
+      id: "t1",
+      name: baseInput.name,
+      qty: baseInput.qty,
+      deliveryDate: baseInput.deliveryDate,
+      lotNumber: baseInput.lotNumber,
+    });
+    countSubTasksForTask.mockResolvedValue(0);
+
+    const result = await upsertTaskFromApi({
+      ...baseInput,
+      template: undefined,
+    });
+
+    expect(result.action).toBe("skipped");
+    expect(result.deferredRbxHydrate).toEqual({
+      taskId: "t1",
+      code: "16378",
+      fallbackName: baseInput.name,
+      versions: ["16377"],
+      template: null,
+    });
   });
 });
