@@ -1,0 +1,152 @@
+#!/bin/bash
+# Fixed privileged steps for the pixtrela-deploy SSH user.
+# The user may run only this program via sudo. It does not accept
+# arbitrary docker or shell arguments.
+set -euo pipefail
+
+APP_DIR="/var/www/pixtrela/app"
+REALTIME_DIR="/var/www/pixtrela/realtime"
+DEPLOY_USER="pixtrela-deploy"
+APP_HOST="pixtrela.ribermax.com.br"
+SSE_HOST="sse.pixtrela.ribermax.com.br"
+
+usage() {
+  echo "usage: pixtrela-deploy-priv COMMAND" >&2
+  exit 2
+}
+
+chown_tree() {
+  local dir="$1"
+  mkdir -p "${dir}"
+  chown -R "${DEPLOY_USER}:${DEPLOY_USER}" "${dir}"
+}
+
+require_file() {
+  local path="$1"
+  if [[ ! -f "${path}" ]]; then
+    echo "Missing ${path}" >&2
+    exit 1
+  fi
+}
+
+migrate_app() {
+  local env_file="${APP_DIR}/.env"
+  local config="${APP_DIR}/drizzle.config.cjs"
+  local drizzle="${APP_DIR}/standalone/drizzle"
+  require_file "${env_file}"
+  require_file "${config}"
+  if [[ ! -d "${drizzle}" ]]; then
+    echo "Missing ${drizzle}" >&2
+    exit 1
+  fi
+  docker run --rm \
+    --network postgres_default \
+    --env-file "${env_file}" \
+    -v "${drizzle}:/app/drizzle" \
+    -v "${config}:/app/drizzle.config.cjs" \
+    -w /app \
+    node:22-bookworm-slim \
+    sh -c "npm install --no-save --silent drizzle-kit@0.31.10 drizzle-orm@0.45.2 postgres@3.4.9 && npx drizzle-kit migrate --config=drizzle.config.cjs"
+}
+
+compose_up() {
+  local dir="$1"
+  local file="$2"
+  local extra="${3:-}"
+  cd "${dir}"
+  # shellcheck disable=SC2086
+  docker compose -f "${file}" up -d ${extra} --remove-orphans
+  docker compose -f "${file}" ps
+}
+
+nginx_reload() {
+  nginx -t
+  systemctl reload nginx
+}
+
+install_site_if_needed() {
+  local host="$1"
+  local src="$2"
+  local available="/etc/nginx/sites-available/${host}"
+  local enabled="/etc/nginx/sites-enabled/${host}"
+  if [[ -f "${available}" ]] && grep -q "ssl_certificate" "${available}"; then
+    echo "Nginx site already has a certificate; leaving that file in place."
+    return 0
+  fi
+  cp "${src}" "${available}"
+  ln -sfn "${available}" "${enabled}"
+}
+
+maybe_certbot() {
+  local host="$1"
+  local available="/etc/nginx/sites-available/${host}"
+  if [[ -f "${available}" ]] && grep -q "ssl_certificate" "${available}"; then
+    echo "TLS certificate already configured for ${host}."
+    return 0
+  fi
+  local resolved public_ip
+  resolved="$(dig +short A "${host}" | head -n 1 | tr -d "[:space:]" || true)"
+  public_ip="$(curl -4 -fsS --max-time 10 https://ifconfig.me | tr -d "[:space:]" || true)"
+  if [[ -n "${resolved}" && "${resolved}" == "${public_ip}" ]]; then
+    certbot --nginx --non-interactive --agree-tos --redirect \
+      --key-type ecdsa -d "${host}"
+    echo "TLS certificate issued for ${host}."
+    return 0
+  fi
+  echo "Certbot skipped. ${host} does not resolve to this VPS (${public_ip})." >&2
+  return 0
+}
+
+install_app_nginx() {
+  local src="${APP_DIR}/${APP_HOST}.conf"
+  require_file "${src}"
+  install_site_if_needed "${APP_HOST}" "${src}"
+  nginx_reload
+  maybe_certbot "${APP_HOST}"
+}
+
+install_sse_nginx() {
+  local timeout="${1:-}"
+  local site_src="${REALTIME_DIR}/${SSE_HOST}.conf"
+  local snippet_src="${REALTIME_DIR}/pixtrela-sse-proxy.conf"
+  local snippet_dest="/etc/nginx/snippets/pixtrela-sse-proxy.conf"
+  if [[ ! "${timeout}" =~ ^[0-9]+$ ]] || [[ "${timeout}" -lt 1 ]]; then
+    usage
+  fi
+  require_file "${site_src}"
+  require_file "${snippet_src}"
+  mkdir -p /etc/nginx/snippets
+  sed "s/__SSE_PROXY_READ_TIMEOUT__/${timeout}s/g" \
+    "${snippet_src}" > "${snippet_dest}"
+  install_site_if_needed "${SSE_HOST}" "${site_src}"
+  nginx_reload
+  maybe_certbot "${SSE_HOST}"
+}
+
+command="${1:-}"
+case "${command}" in
+  chown-app)
+    chown_tree "${APP_DIR}"
+    ;;
+  chown-realtime)
+    chown_tree "${REALTIME_DIR}"
+    ;;
+  migrate-app)
+    migrate_app
+    ;;
+  compose-app)
+    compose_up "${APP_DIR}" "docker-compose.app.yml" "--force-recreate"
+    ;;
+  compose-realtime)
+    compose_up "${REALTIME_DIR}" "docker-compose.realtime.yml" "--build"
+    ;;
+  install-app-nginx)
+    install_app_nginx
+    ;;
+  install-sse-nginx)
+    install_sse_nginx "${2:-}"
+    ;;
+  *)
+    usage
+    ;;
+esac

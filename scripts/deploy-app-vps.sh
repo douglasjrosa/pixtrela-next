@@ -33,6 +33,7 @@ if [[ ! -f "${COMPOSE_FILE}" || ! -f "${NGINX_SITE}" ]]; then
 fi
 
 echo "Syncing standalone app to ${SSH_HOST}:${REMOTE_DIR}"
+ssh "${SSH_HOST}" "sudo -n /usr/local/sbin/pixtrela-deploy-priv chown-app"
 ssh "${SSH_HOST}" "mkdir -p '${REMOTE_DIR}/standalone'"
 
 sync_tree() {
@@ -104,17 +105,8 @@ module.exports = {
 };
 CFG
 
-docker run --rm \
-  --network postgres_default \
-  --env-file "${env_file}" \
-  -v "${REMOTE_DIR}/standalone/drizzle:/app/drizzle" \
-  -v "${REMOTE_DIR}/drizzle.config.cjs:/app/drizzle.config.cjs" \
-  -w /app \
-  node:22-bookworm-slim \
-  sh -c "npm install --no-save --silent drizzle-kit@0.31.10 drizzle-orm@0.45.2 postgres@3.4.9 && npx drizzle-kit migrate --config=drizzle.config.cjs"
-
-docker compose -f docker-compose.app.yml up -d --force-recreate --remove-orphans
-docker compose -f docker-compose.app.yml ps
+sudo -n /usr/local/sbin/pixtrela-deploy-priv migrate-app
+sudo -n /usr/local/sbin/pixtrela-deploy-priv compose-app
 
 attempt=1
 while [[ "${attempt}" -le "${HEALTH_WAIT_ATTEMPTS}" ]]; do
@@ -137,42 +129,7 @@ APP_HOST='${APP_HOST}' \
 bash -s" <<'REMOTE'
 set -euo pipefail
 
-site_src="${REMOTE_DIR}/${APP_HOST}.conf"
-site_available="/etc/nginx/sites-available/${APP_HOST}"
-site_enabled="/etc/nginx/sites-enabled/${APP_HOST}"
-
-if [[ -f "${site_available}" ]] && grep -q 'ssl_certificate' "${site_available}"; then
-  echo "Nginx site already has a certificate; leaving that file in place."
-else
-  cp "${site_src}" "${site_available}"
-  ln -sfn "${site_available}" "${site_enabled}"
-fi
-
-nginx -t
-systemctl reload nginx
-
-resolved="$(dig +short A "${APP_HOST}" | head -n 1 | tr -d '[:space:]' || true)"
-public_ip="$(curl -4 -fsS --max-time 10 https://ifconfig.me | tr -d '[:space:]' || true)"
-has_cert=0
-if [[ -f "${site_available}" ]] && grep -q 'ssl_certificate' "${site_available}"; then
-  has_cert=1
-fi
-
-if [[ "${has_cert}" -eq 1 ]]; then
-  echo "TLS certificate already configured for ${APP_HOST}."
-  exit 0
-fi
-
-if [[ -n "${resolved}" && "${resolved}" == "${public_ip}" ]]; then
-  certbot --nginx --non-interactive --agree-tos --redirect \
-    --key-type ecdsa -d "${APP_HOST}"
-  echo "TLS certificate issued for ${APP_HOST}."
-  exit 0
-fi
-
-echo "Certbot skipped. ${APP_HOST} does not resolve to this VPS (${public_ip})."
-echo "Create DNS A ${APP_HOST} -> ${public_ip} before HTTPS works."
-echo "Use DNS-only (Cloudflare proxy off) so HTTP-01 reaches this Nginx."
+sudo -n /usr/local/sbin/pixtrela-deploy-priv install-app-nginx
 REMOTE
 
 echo "App deploy finished."
