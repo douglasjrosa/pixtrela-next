@@ -328,6 +328,7 @@
     "finishedParticipants": "{count} colaborador(es)",
     "finishedAt": "Finalizada em {date} às {time}",
     "deliveryForecast": "Previsão",
+    "cardTitleWithLot": "{qty} - {title} - Lote: {lot}",
     "completion": "Conclusão",
     "loadMoreCards": "Carregar mais...",
     "loadingMoreCards": "Carregando mais tarefas",

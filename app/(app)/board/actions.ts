@@ -251,6 +251,7 @@ export async function pollBoardProgress(
       index: row.index,
       name: row.name,
       qty: row.qty,
+      lotNumber: row.lotNumber,
       deliveryDate: row.deliveryDate,
       endedAt: row.endedAt?.toISOString() ?? null,
     };
@@ -921,6 +922,7 @@ export async function loadMoreBoardColumnTasks(
     documentId: task.id,
     name: task.name,
     qty: task.qty,
+    lotNumber: task.lotNumber,
     status: task.status,
     stepId: task.stepId
       ? (stepLookup.kanbanIdByStepUuid.get(task.stepId) ?? null)

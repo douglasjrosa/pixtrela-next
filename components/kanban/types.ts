@@ -15,6 +15,7 @@ export interface KanbanTask {
   documentId: string;
   name: string;
   qty: number;
+  lotNumber?: number | null;
   status: "waiting" | "producing" | "paused" | "finished" | "reviewed" | "delivered";
   stepId: number | null;
   index: number;

@@ -32,6 +32,7 @@ function mapTaskRowToKanban(
     documentId: task.id,
     name: task.name,
     qty: task.qty,
+    lotNumber: task.lotNumber,
     status: task.status,
     stepId: task.stepId
       ? (stepLookup.kanbanIdByStepUuid.get(task.stepId) ?? null)

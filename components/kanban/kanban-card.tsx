@@ -168,7 +168,13 @@ export function KanbanCardSurface({
     >
       <KanbanUnassignedFloatingBadge count={unassignedCount} />
       <p className="font-medium">
-        {formatTaskDisplayTitle(task.qty, task.name)}
+        {task.lotNumber == null
+          ? formatTaskDisplayTitle(task.qty, task.name)
+          : tKanban("cardTitleWithLot", {
+              qty: task.qty,
+              title: task.name,
+              lot: task.lotNumber,
+            })}
       </p>
       {isCompleted ? (
         <div className="mt-1 flex items-center justify-between gap-2">

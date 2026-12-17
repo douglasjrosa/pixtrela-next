@@ -27,6 +27,7 @@ function applyLoadedTaskFields(
         index: layout.index,
         name: layout.name,
         qty: layout.qty,
+        lotNumber: layout.lotNumber ?? null,
         deliveryDate: layout.deliveryDate,
         endedAt: layout.endedAt,
       }
@@ -108,6 +109,7 @@ function taskFromLayout(
     documentId,
     name: layout.name,
     qty: layout.qty,
+    lotNumber: layout.lotNumber ?? null,
     status: layout.status,
     stepId: layout.stepId,
     index: layout.index,

@@ -9,6 +9,7 @@ export type BoardTaskLayoutSnapshot = Pick<
   | "index"
   | "name"
   | "qty"
+  | "lotNumber"
   | "deliveryDate"
   | "endedAt"
 >;

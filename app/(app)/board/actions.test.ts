@@ -315,6 +315,7 @@ describe("board/actions drizzle", () => {
         index: 2,
         name: "Caixa",
         qty: 4,
+        lotNumber: 45210,
         deliveryDate: "2026-08-01",
         endedAt: null,
         totalTimeSpent: 10,
@@ -336,6 +337,7 @@ describe("board/actions drizzle", () => {
       index: 2,
       name: "Caixa",
       qty: 4,
+      lotNumber: 45210,
       deliveryDate: "2026-08-01",
       endedAt: null,
     });

@@ -62,6 +62,7 @@ describe("KanbanCard", () => {
             task={{
               ...task,
               qty: 3,
+              lotNumber: 45210,
               name: "Beccaro - Misturadeira 25kg",
               status: "finished",
               deliveryDate: "2026-07-06",
@@ -74,7 +75,7 @@ describe("KanbanCard", () => {
     );
 
     expect(
-      screen.getByText("3 - Beccaro - Misturadeira 25kg"),
+      screen.getByText("3 - Beccaro - Misturadeira 25kg - Lote: 45210"),
     ).toBeInTheDocument();
     expect(screen.getByText("Previsão")).toBeInTheDocument();
     expect(screen.getByText("06/07/2026")).toBeInTheDocument();

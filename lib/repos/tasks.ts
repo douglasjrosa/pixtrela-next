@@ -726,6 +726,7 @@ export type BoardTaskLayoutRow = {
   id: string;
   name: string;
   qty: number;
+  lotNumber: number | null;
   status: InferSelectModel<typeof tasks>["status"];
   stepId: string | null;
   index: number;
@@ -758,6 +759,7 @@ export async function listActiveTaskLayoutRows(
       id: tasks.id,
       name: tasks.name,
       qty: tasks.qty,
+      lotNumber: tasks.lotNumber,
       status: tasks.status,
       stepId: tasks.stepId,
       index: tasks.index,
