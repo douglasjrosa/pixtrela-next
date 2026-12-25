@@ -8,6 +8,10 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  allowedDevOrigins: (process.env.NAS_DEV_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   // pdfkit reads AFM font files from its package dir; bundling remaps that
   // path to /ROOT/... and the route 500s. Keep it as a Node external.
   serverExternalPackages: ["pdfkit", "fontkit"],
