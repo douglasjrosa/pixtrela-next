@@ -5,7 +5,7 @@ import {
   PRESET_DEFAULT_DEPENDENCY_NAMES,
 } from "./preset-default-dependencies-seed";
 
-describe("preset default dependencies seed", () => {
+describe("preset default dependencies", () => {
   it("keeps the legacy RBX graph for assembly and fixation presets", () => {
     expect(PRESET_DEFAULT_DEPENDENCY_NAMES["Montagem dos pés"]).toContain(
       "Corte dos sarrafos",

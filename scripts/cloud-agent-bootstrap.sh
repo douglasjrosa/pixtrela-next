@@ -18,12 +18,5 @@ npm ci
 echo "==> db:migrate (dev)"
 npm run db:migrate
 
-if [[ "${SKIP_SEED:-0}" != "1" ]]; then
-  echo "==> db:seed (idempotent)"
-  npm run db:seed || true
-  echo "==> db:seed:branding (idempotent)"
-  npm run db:seed:branding || true
-fi
-
 echo "==> Ready. Start the app with: npm run dev"
 echo "    Then forward port 3000 in Cursor Cloud."

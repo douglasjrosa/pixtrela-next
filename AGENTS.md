@@ -15,15 +15,11 @@ docker compose --env-file .env.local.db up -d
 cp .env.example .env.local
 # DATABASE_URL=postgresql://pixtrela:PASSWORD@127.0.0.1:5432/pixtrela
 npm run db:migrate
-npm run db:seed
-npm run db:seed:branding
 npm run dev
 ```
 
 A Cloud Agent VM must start that same Compose (or another local Postgres) and
 set `DATABASE_URL` to `127.0.0.1`. There is no shared public `:5433` database.
-
-Seed logins (after `db:seed`): `admin` / `PixtrelaAdmin1`, `code.1111` / `111111`.
 
 ### Do not
 

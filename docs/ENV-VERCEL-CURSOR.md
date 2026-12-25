@@ -37,7 +37,6 @@ DATABASE_URL=postgresql://pixtrela:PASSWORD@127.0.0.1:5432/pixtrela
 ```bash
 docker compose --env-file .env.local.db up -d
 npm run db:migrate
-npm run db:seed
 npm run dev
 ```
 

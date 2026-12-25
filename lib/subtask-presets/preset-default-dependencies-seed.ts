@@ -1,8 +1,3 @@
-import { eq } from "drizzle-orm";
-
-import { subTaskPresets } from "@/drizzle/schema";
-import type { Db } from "@/lib/db/client";
-
 /** Legacy RBX box dependency graph keyed by canonical preset name. */
 export const PRESET_DEFAULT_DEPENDENCY_NAMES: Readonly<
   Record<string, readonly string[]>
@@ -45,48 +40,4 @@ export function normalizeDefaultDependencyPresetIds(
   const unique = [...new Set((ids ?? []).map((id) => id.trim()).filter(Boolean))];
   if (!selfId) return unique;
   return unique.filter((id) => id !== selfId);
-}
-
-/**
- * Seeds RBX preset default dependencies from the legacy name graph.
- * Only fills presets that still have an empty dependency list.
- */
-export async function seedRbxPresetDefaultDependencies(db: Db): Promise<number> {
-  const rows = await db
-    .select({
-      id: subTaskPresets.id,
-      name: subTaskPresets.name,
-      defaultDependencyPresetIds: subTaskPresets.defaultDependencyPresetIds,
-    })
-    .from(subTaskPresets);
-
-  const idByName = new Map(rows.map((row) => [row.name, row.id]));
-  let updated = 0;
-
-  for (const row of rows) {
-    if ((row.defaultDependencyPresetIds ?? []).length > 0) continue;
-
-    const dependencyNames = PRESET_DEFAULT_DEPENDENCY_NAMES[row.name];
-    if (!dependencyNames?.length) continue;
-
-    const dependencyIds = [
-      ...new Set(
-        dependencyNames
-          .map((name) => idByName.get(name))
-          .filter((id): id is string => Boolean(id)),
-      ),
-    ];
-    if (dependencyIds.length === 0) continue;
-
-    await db
-      .update(subTaskPresets)
-      .set({
-        defaultDependencyPresetIds: dependencyIds,
-        updatedAt: new Date(),
-      })
-      .where(eq(subTaskPresets.id, row.id));
-    updated += 1;
-  }
-
-  return updated;
 }

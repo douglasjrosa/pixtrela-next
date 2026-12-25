@@ -85,7 +85,7 @@ describe("resolvePresetForImport", () => {
     expect(findSubTaskPresetByName).toHaveBeenCalledWith("Corte dos sarrafos");
   });
 
-  it("seeds RBX catalog presets when lookup and aliases miss", async () => {
+  it("creates RBX catalog presets when lookup and aliases miss", async () => {
     findSubTaskPresetById.mockResolvedValue(null);
     findSubTaskPresetByName.mockResolvedValue(null);
     ensureRbxBoxTemplatePresetByImportName.mockResolvedValue(preset);

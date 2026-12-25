@@ -261,7 +261,7 @@ With action `Grampear quadro` (`unit_time = 1.00`) and `actionUnits = 30` →
 2. Move “which subtasks exist” logic from the app into PHP (from calculated
    parts).
 3. Map `montagem[]` counts into `actionUnits` for the matching preset.
-4. Ensure every `presetName` exists in the app (`sub_task_presets` seed +
+4. Ensure every `presetName` exists in the app (`sub_task_presets` catalog +
    tenant presets).
 5. Handle XL variants by choosing an alternate `presetName`.
 6. Keep `prodId`, `empresaNome`, `boxName` as today.
@@ -276,7 +276,7 @@ With action `Grampear quadro` (`unit_time = 1.00`) and `actionUnits = 30` →
 |------|---------|
 | `integrations/ribermax/rbx/rbx-types.ts` | Payload TypeScript types |
 | `integrations/ribermax/box/template-from-box.ts` | Consumption and time math |
-| `lib/subtask-presets/preset-default-dependencies-seed.ts` | Legacy RBX seed data |
+| `lib/subtask-presets/preset-default-dependencies-seed.ts` | Legacy RBX dependency graph |
 | `lib/templates/apply-template-dependencies-from-presets.ts` | Template import resolver |
 | `integrations/ribermax/rbx/rbx-client.ts` | HTTP client + validation |
 | `integrations/ribermax/README.md` | Short integration overview |

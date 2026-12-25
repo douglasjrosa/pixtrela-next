@@ -9,7 +9,7 @@ Postgres** only. Keep this doc for production cutover and one-time ETL.
    ([`docs/VPS-POSTGRES.md`](docs/VPS-POSTGRES.md)); laptop may use
    `docker compose -f docker-compose.db.yml` or a single local Postgres.
 2. Prod: `npm run db:migrate` against prod `DATABASE_URL` (never `db:push`).
-   Dev: migrate + `npm run db:seed` (+ `db:seed:e2e` if needed).
+   Dev: migrate.
 3. Full UI verified on Cursor Cloud against `postgres-dev` (login, awards, tasks,
    board, teams, kiosk).
 4. Vercel env set per [`docs/ENV-VERCEL-CURSOR.md`](docs/ENV-VERCEL-CURSOR.md).
