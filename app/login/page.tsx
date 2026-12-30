@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { AuthEntryTitle } from "@/components/auth/auth-entry-title";
 import { LoginEntryClient } from "@/components/auth/login-entry-client";
+import { StayOnScreenBackGuard } from "@/components/navigation/stay-on-screen-back-guard";
 import { PasswordResetSuccessNotice } from "@/components/auth/password-reset-success-notice";
 import { SessionExpiredNotice } from "@/components/auth/session-expired-notice";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,6 +21,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <div className="flex w-full max-w-lg flex-col gap-6">
+      <StayOnScreenBackGuard />
       <AuthEntryTitle>
         {t("entryTitlePrefix")} {tApp("name")}
       </AuthEntryTitle>
