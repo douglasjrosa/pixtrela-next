@@ -5,6 +5,7 @@ import { getLocale, getMessages, getTranslations } from "next-intl/server";
 
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { ResumeScreenRecovery } from "@/components/resume-screen-recovery";
 import { SerwistProvider } from "@/components/serwist-provider";
 import { SemanticThemeStyle } from "@/components/themes/semantic-theme-style";
 import {
@@ -74,6 +75,7 @@ export default async function RootLayout({
       >
         <SerwistProvider swUrl="/serwist/sw.js">
           <NextIntlClientProvider locale={locale} messages={messages}>
+            <ResumeScreenRecovery />
             <Providers>{children}</Providers>
           </NextIntlClientProvider>
         </SerwistProvider>

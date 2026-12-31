@@ -39,12 +39,19 @@ export default function manifest(): MetadataRoute.Manifest {
         src: APP_ICON_192,
         sizes: "192x192",
         type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: APP_ICON_192,
+        sizes: "192x192",
+        type: "image/png",
         purpose: "maskable",
       },
       {
         src: APP_ICON_512,
         sizes: "512x512",
         type: "image/png",
+        purpose: "any",
       },
       {
         src: APP_APPLE_TOUCH_ICON,
