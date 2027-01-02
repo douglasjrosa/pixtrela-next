@@ -2,12 +2,14 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { withSerwist } from "@serwist/turbopack";
 
+import { parseAllowedDevOrigins } from "./lib/dev/allowed-dev-origins";
 import { buildNextImageRemotePatterns } from "./lib/media/next-image-remote-patterns";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  allowedDevOrigins: parseAllowedDevOrigins(process.env.NAS_DEV_ORIGINS),
   // pdfkit reads AFM font files from its package dir; bundling remaps that
   // path to /ROOT/... and the route 500s. Keep it as a Node external.
   serverExternalPackages: ["pdfkit", "fontkit"],

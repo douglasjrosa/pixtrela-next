@@ -30,6 +30,33 @@ describe("DashboardMonthPicker", () => {
     expect(screen.queryByLabelText("Ano")).not.toBeInTheDocument();
   });
 
+  it("opens the month and year dialog from the reference button", async () => {
+    const user = userEvent.setup();
+
+    renderWithIntl(
+      <DashboardMonthPicker
+        year={2027}
+        month={1}
+        currentYear={2027}
+        currentMonth={1}
+        colaboratorDocumentId=""
+      />,
+    );
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Referência: Janeiro - 2027" }),
+    );
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Mês e ano" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Ano")).toBeInTheDocument();
+    expect(screen.getByLabelText("Mês")).toBeInTheDocument();
+  });
+
   it("waits for OK before opening the chosen month", async () => {
     const user = userEvent.setup();
     push.mockClear();
