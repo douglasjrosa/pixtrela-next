@@ -17,8 +17,8 @@ export interface DashboardInsightsBlockProps {
   showRanking?: boolean;
   ranking: MonthlyRankingData;
   monthControl?: ReactNode;
-  monthKey?: string;
-  currentMonthKey?: string;
+  year?: number;
+  month?: number;
   mode: "staff" | "self";
   role: Role;
   colaboratorOptions: ColaboratorOption[];
@@ -39,8 +39,8 @@ export function DashboardInsightsBlock({
   showRanking = false,
   ranking,
   monthControl,
-  monthKey,
-  currentMonthKey,
+  year,
+  month,
   mode,
   role,
   colaboratorOptions,
@@ -63,7 +63,7 @@ export function DashboardInsightsBlock({
         />
       ) : null}
 
-      {selectedDocumentId ? (
+      {mode === "staff" || selectedDocumentId ? (
         <ColaboratorInsightsSection
           mode={mode}
           role={role}
@@ -71,8 +71,8 @@ export function DashboardInsightsBlock({
           selectedDocumentId={selectedDocumentId}
           selectedName={selectedName}
           insights={insights}
-          monthKey={monthKey}
-          currentMonthKey={currentMonthKey}
+          year={year}
+          month={month}
           currencyRankings={currencyRankings}
           balanceCurrencyOptions={balanceCurrencyOptions}
           defaultBalanceCurrencyId={defaultBalanceCurrencyId}

@@ -16,5 +16,5 @@ export function resolveDefaultColaboratorDocumentId(input: {
     return searchParam;
   }
 
-  return options[0]?.documentId ?? null;
+  return null;
 }

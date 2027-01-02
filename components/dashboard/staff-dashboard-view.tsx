@@ -8,12 +8,7 @@ import type { BalanceAdjustmentResult } from "@/lib/dashboard/apply-balance-adju
 import { loadColaboratorInsights } from "@/lib/dashboard/load-colaborator-insights";
 import { loadMonthlyRanking } from "@/lib/dashboard/load-monthly-ranking";
 import { monthlyRankingForViewer } from "@/lib/dashboard/ranking-podium";
-import {
-  currentMonthKey,
-  dashboardMonthDate,
-  firstQueryValue,
-  resolveDashboardMonthKey,
-} from "@/lib/dashboard/reference-month";
+import { currentDashboardPeriod } from "@/lib/dashboard/reference-month";
 import { resolveDefaultColaboratorDocumentId } from "@/lib/dashboard/resolve-default-colaborator";
 import type {
   ColaboratorInsightsData,
@@ -40,8 +35,9 @@ const EMPTY_INSIGHTS: ColaboratorInsightsData = {
 export interface StaffDashboardViewProps {
   role: Role | undefined;
   sessionUserId: string | undefined;
-  colaboratorParam: string | string[] | undefined;
-  monthParam: string | string[] | undefined;
+  colaboratorParam: string | undefined;
+  year: number;
+  month: number;
   colaboratorOptions: ColaboratorOption[];
   onAdjustBalance: (
     input: BalanceAdjustmentInput,
@@ -52,20 +48,20 @@ export async function StaffDashboardView({
   role,
   sessionUserId,
   colaboratorParam,
-  monthParam,
+  year,
+  month,
   colaboratorOptions,
   onAdjustBalance,
 }: StaffDashboardViewProps) {
   const t = await getTranslations("app");
-  const currentKey = currentMonthKey();
-  const monthKey = resolveDashboardMonthKey(firstQueryValue(monthParam));
-  const referenceMonth = dashboardMonthDate(monthKey);
+  const current = currentDashboardPeriod();
+  const referenceMonth = new Date(Date.UTC(year, month - 1, 1));
 
   const selectedDocumentId = isStaffRole(role)
     ? resolveDefaultColaboratorDocumentId({
         role,
         sessionUserId,
-        searchParam: firstQueryValue(colaboratorParam),
+        searchParam: colaboratorParam,
         options: colaboratorOptions,
       })
     : null;
@@ -107,12 +103,14 @@ export async function StaffDashboardView({
       <DashboardInsightsBlock
         showRanking
         ranking={ranking}
-        monthKey={monthKey}
-        currentMonthKey={currentKey}
+        year={year}
+        month={month}
         monthControl={
           <DashboardMonthPicker
-            monthKey={monthKey}
-            currentMonthKey={currentKey}
+            year={year}
+            month={month}
+            currentYear={current.year}
+            currentMonth={current.month}
             colaboratorDocumentId={selectedDocumentId ?? ""}
           />
         }

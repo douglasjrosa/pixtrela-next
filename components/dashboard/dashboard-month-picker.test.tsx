@@ -13,34 +13,67 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("DashboardMonthPicker", () => {
-  it("shows the selected month and year", () => {
+  it("shows the selected month and year on the button", () => {
     renderWithIntl(
       <DashboardMonthPicker
-        monthKey="2027-01"
-        currentMonthKey="2027-01"
+        year={2027}
+        month={1}
+        currentYear={2027}
+        currentMonth={1}
         colaboratorDocumentId="c1"
       />,
     );
 
-    expect(screen.getByLabelText("Referência")).toBeInTheDocument();
-    expect(screen.getByLabelText("Mês")).toHaveValue("1");
-    expect(screen.getByLabelText("Ano")).toHaveValue("2027");
+    expect(
+      screen.getByRole("button", { name: "Referência: Janeiro - 2027" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Ano")).not.toBeInTheDocument();
   });
 
-  it("opens the dashboard on the chosen month", async () => {
+  it("waits for OK before opening the chosen month", async () => {
     const user = userEvent.setup();
     push.mockClear();
 
     renderWithIntl(
       <DashboardMonthPicker
-        monthKey="2027-01"
-        currentMonthKey="2027-01"
+        year={2027}
+        month={1}
+        currentYear={2027}
+        currentMonth={1}
         colaboratorDocumentId="c1"
       />,
     );
 
+    await user.click(
+      screen.getByRole("button", { name: "Referência: Janeiro - 2027" }),
+    );
     await user.selectOptions(screen.getByLabelText("Ano"), "2026");
+    expect(push).not.toHaveBeenCalled();
 
-    expect(push).toHaveBeenCalledWith("/?month=2026-01&colaborator=c1");
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    expect(push).toHaveBeenCalledWith("/?year=2026&month=1&colaborator=c1");
+  });
+
+  it("closes without navigating when cancelled", async () => {
+    const user = userEvent.setup();
+    push.mockClear();
+
+    renderWithIntl(
+      <DashboardMonthPicker
+        year={2027}
+        month={1}
+        currentYear={2027}
+        currentMonth={1}
+        colaboratorDocumentId=""
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Referência: Janeiro - 2027" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Ano")).not.toBeInTheDocument();
   });
 });

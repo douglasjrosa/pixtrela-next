@@ -1,12 +1,19 @@
 import { firstDayOfMonth } from "@/lib/domain/balance";
 
+export const DASHBOARD_YEAR_PARAM = "year";
 export const DASHBOARD_MONTH_PARAM = "month";
 export const DASHBOARD_YEAR_LOOKBACK = 5;
 export const MONTHS_IN_YEAR = 12;
 
-const MONTH_KEY_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
+const YEAR_PATTERN = /^\d{4}$/;
+const MONTH_PATTERN = /^(0?[1-9]|1[0-2])$/;
 const MONTH_KEY_LENGTH = 7;
 const MONTH_PAD_LENGTH = 2;
+
+export interface DashboardPeriod {
+  year: number;
+  month: number;
+}
 
 export function firstQueryValue(
   value: string | string[] | undefined,
@@ -19,14 +26,37 @@ export function currentMonthKey(now: Date = new Date()): string {
   return firstDayOfMonth(now).slice(0, MONTH_KEY_LENGTH);
 }
 
-export function resolveDashboardMonthKey(
-  raw: string | undefined,
+export function currentDashboardPeriod(
   now: Date = new Date(),
-): string {
-  const current = currentMonthKey(now);
-  if (!raw || !MONTH_KEY_PATTERN.test(raw)) return current;
-  if (raw > current) return current;
-  return raw;
+): DashboardPeriod {
+  const key = currentMonthKey(now);
+  return {
+    year: Number(key.slice(0, 4)),
+    month: Number(key.slice(5, MONTH_KEY_LENGTH)),
+  };
+}
+
+export function periodMonthKey(period: DashboardPeriod): string {
+  const month = String(period.month).padStart(MONTH_PAD_LENGTH, "0");
+  return `${period.year}-${month}`;
+}
+
+export function parseDashboardPeriod(
+  yearRaw: string | undefined,
+  monthRaw: string | undefined,
+  now: Date = new Date(),
+): DashboardPeriod | null {
+  if (!yearRaw || !monthRaw) return null;
+  if (!YEAR_PATTERN.test(yearRaw) || !MONTH_PATTERN.test(monthRaw)) {
+    return null;
+  }
+
+  const year = Number(yearRaw);
+  const month = Number(monthRaw);
+  const current = currentDashboardPeriod(now);
+  if (year > current.year) return null;
+  if (year === current.year && month > current.month) return null;
+  return { year, month };
 }
 
 export function dashboardMonthDate(monthKey: string): Date {
@@ -87,17 +117,19 @@ export function monthKeyForSelection(
 }
 
 export function buildDashboardPath(options: {
-  monthKey: string;
-  currentMonthKey: string;
+  year: number;
+  month: number;
   colaboratorDocumentId?: string;
 }): string {
   const params = new URLSearchParams();
-  if (options.monthKey !== options.currentMonthKey) {
-    params.set(DASHBOARD_MONTH_PARAM, options.monthKey);
-  }
+  params.set(DASHBOARD_YEAR_PARAM, String(options.year));
+  params.set(DASHBOARD_MONTH_PARAM, String(options.month));
   if (options.colaboratorDocumentId) {
     params.set("colaborator", options.colaboratorDocumentId);
   }
-  const query = params.toString();
-  return query ? `/?${query}` : "/";
+  return `/?${params.toString()}`;
+}
+
+export function canonicalDashboardPath(now: Date = new Date()): string {
+  return buildDashboardPath(currentDashboardPeriod(now));
 }

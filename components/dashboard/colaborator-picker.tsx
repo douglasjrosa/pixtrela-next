@@ -20,8 +20,8 @@ import type { ColaboratorOption } from "@/lib/dashboard/types";
 export interface ColaboratorPickerProps {
   options: ColaboratorOption[];
   selectedDocumentId: string;
-  monthKey?: string;
-  currentMonthKey?: string;
+  year: number;
+  month: number;
   role: Role;
   currencyOptions?: BalanceCurrencyOption[];
   defaultCurrencyId?: string | null;
@@ -36,8 +36,8 @@ export interface ColaboratorPickerProps {
 export function ColaboratorPicker({
   options,
   selectedDocumentId,
-  monthKey,
-  currentMonthKey,
+  year,
+  month,
   role,
   currencyOptions = [],
   defaultCurrencyId = null,
@@ -54,18 +54,13 @@ export function ColaboratorPicker({
 
   function handleChange(event: React.ChangeEvent<HTMLSelectElement>): void {
     const value = event.target.value;
-    if (!value) return;
-    if (monthKey && currentMonthKey) {
-      router.push(
-        buildDashboardPath({
-          monthKey,
-          currentMonthKey,
-          colaboratorDocumentId: value,
-        }),
-      );
-      return;
-    }
-    router.push(`/?colaborator=${encodeURIComponent(value)}`);
+    router.push(
+      buildDashboardPath({
+        year,
+        month,
+        colaboratorDocumentId: value || undefined,
+      }),
+    );
   }
 
   return (
@@ -79,6 +74,7 @@ export function ColaboratorPicker({
             value={selectedDocumentId}
             onChange={handleChange}
           >
+            <option value="">{t("chooseColaborator")}</option>
             {options.map((option) => (
               <option key={option.documentId} value={option.documentId}>
                 {option.name}

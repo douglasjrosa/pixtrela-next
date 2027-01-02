@@ -356,6 +356,8 @@
     "rankingEmpty": "Nenhum colaborador no ranking deste mês.",
     "position": "Posição",
     "colaborator": "Colaborador",
+    "chooseColaborator": "Escolha um colaborador.",
+    "monthPickerTitle": "Mês e ano",
     "earned": "Ganho",
     "yourPosition": "Sua posição",
     "starsToNext": "Faltam {count} Estrelas para subir",

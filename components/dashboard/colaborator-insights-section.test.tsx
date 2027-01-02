@@ -56,6 +56,8 @@ describe("ColaboratorInsightsSection", () => {
         selectedDocumentId="c1"
         selectedName="Ana"
         insights={INSIGHTS}
+        year={2026}
+        month={7}
         currencyRankings={CURRENCIES}
         balanceCurrencyOptions={[{ id: "cur-1", label: "Estrelas" }]}
         onAdjustBalance={vi.fn()}
@@ -76,6 +78,8 @@ describe("ColaboratorInsightsSection", () => {
         selectedDocumentId="c1"
         selectedName="Ana"
         insights={INSIGHTS}
+        year={2026}
+        month={7}
         currencyRankings={CURRENCIES}
         balanceCurrencyOptions={[{ id: "cur-1", label: "Estrelas" }]}
         onAdjustBalance={vi.fn()}
@@ -94,11 +98,35 @@ describe("ColaboratorInsightsSection", () => {
         selectedDocumentId="c1"
         selectedName="Ana"
         insights={INSIGHTS}
+        year={2026}
+        month={7}
         currencyRankings={CURRENCIES}
       />,
     );
 
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByText("Ganho de hoje")).toBeInTheDocument();
+  });
+
+  it("asks staff to choose a collaborator before showing balances", () => {
+    renderWithIntl(
+      <ColaboratorInsightsSection
+        mode="staff"
+        role="manager"
+        colaboratorOptions={[{ documentId: "c1", name: "Ana", code: 1 }]}
+        selectedDocumentId=""
+        selectedName=""
+        insights={INSIGHTS}
+        year={2026}
+        month={7}
+        currencyRankings={CURRENCIES}
+      />,
+    );
+
+    expect(screen.getByRole("combobox")).toHaveValue("");
+    expect(
+      screen.getByRole("option", { name: "Escolha um colaborador." }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Ganhos diários no mês")).not.toBeInTheDocument();
   });
 });

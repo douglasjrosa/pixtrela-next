@@ -26,8 +26,8 @@ export interface ColaboratorInsightsSectionProps {
   selectedDocumentId: string;
   selectedName: string;
   insights: ColaboratorInsightsData;
-  monthKey?: string;
-  currentMonthKey?: string;
+  year?: number;
+  month?: number;
   currencyRankings: CurrencyRanking[];
   balanceCurrencyOptions?: BalanceCurrencyOption[];
   defaultBalanceCurrencyId?: string | null;
@@ -46,8 +46,8 @@ export function ColaboratorInsightsSection({
   selectedDocumentId,
   selectedName,
   insights,
-  monthKey,
-  currentMonthKey,
+  year,
+  month,
   currencyRankings,
   balanceCurrencyOptions = [],
   defaultBalanceCurrencyId = null,
@@ -71,12 +71,12 @@ export function ColaboratorInsightsSection({
         <p className="text-sm text-muted-foreground">{t("insightsDescription")}</p>
       </div>
 
-      {role !== "colaborator" ? (
+      {role !== "colaborator" && year && month ? (
         <ColaboratorPicker
           options={colaboratorOptions}
           selectedDocumentId={selectedDocumentId}
-          monthKey={monthKey}
-          currentMonthKey={currentMonthKey}
+          year={year}
+          month={month}
           role={role}
           currencyOptions={balanceCurrencyOptions}
           defaultCurrencyId={defaultBalanceCurrencyId}
@@ -86,21 +86,25 @@ export function ColaboratorInsightsSection({
         <ColaboratorLabel name={selectedName} />
       )}
 
-      <div className="space-y-3">
-        <h3 className="text-lg font-medium">{t("dailyIncomeTitle")}</h3>
-        <DailyIncomeTable
-          dailyIncomeByCurrency={insights.dailyIncomeByCurrency}
-          currencyRankings={currencyRankings}
-        />
-      </div>
+      {selectedDocumentId ? (
+        <>
+          <div className="space-y-3">
+            <h3 className="text-lg font-medium">{t("dailyIncomeTitle")}</h3>
+            <DailyIncomeTable
+              dailyIncomeByCurrency={insights.dailyIncomeByCurrency}
+              currencyRankings={currencyRankings}
+            />
+          </div>
 
-      <div className="space-y-3">
-        <h3 className="text-lg font-medium">{t("consolidatedTitle")}</h3>
-        <PreviousMonthsSummary
-          previousMonthsByCurrency={insights.previousMonthsByCurrency}
-          currencyRankings={currencyRankings}
-        />
-      </div>
+          <div className="space-y-3">
+            <h3 className="text-lg font-medium">{t("consolidatedTitle")}</h3>
+            <PreviousMonthsSummary
+              previousMonthsByCurrency={insights.previousMonthsByCurrency}
+              currencyRankings={currencyRankings}
+            />
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

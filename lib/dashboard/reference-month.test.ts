@@ -2,27 +2,33 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildDashboardPath,
+  canonicalDashboardPath,
+  currentDashboardPeriod,
   currentMonthKey,
   dashboardMonthDate,
   dashboardMonthNumbers,
   dashboardYearOptions,
   monthKeyForSelection,
-  resolveDashboardMonthKey,
+  parseDashboardPeriod,
 } from "./reference-month";
 
 const NOW = new Date("2027-01-15T12:00:00Z");
 
-describe("resolveDashboardMonthKey", () => {
-  it("uses the current month when the query is missing or invalid", () => {
+describe("parseDashboardPeriod", () => {
+  it("rejects a missing, invalid, or future period", () => {
     expect(currentMonthKey(NOW)).toBe("2027-01");
-    expect(resolveDashboardMonthKey(undefined, NOW)).toBe("2027-01");
-    expect(resolveDashboardMonthKey("2027-13", NOW)).toBe("2027-01");
-    expect(resolveDashboardMonthKey("janeiro", NOW)).toBe("2027-01");
+    expect(currentDashboardPeriod(NOW)).toEqual({ year: 2027, month: 1 });
+    expect(parseDashboardPeriod(undefined, "1", NOW)).toBeNull();
+    expect(parseDashboardPeriod("2027", undefined, NOW)).toBeNull();
+    expect(parseDashboardPeriod("2027", "13", NOW)).toBeNull();
+    expect(parseDashboardPeriod("2027", "2", NOW)).toBeNull();
   });
 
-  it("keeps a past month and rejects a future month", () => {
-    expect(resolveDashboardMonthKey("2026-12", NOW)).toBe("2026-12");
-    expect(resolveDashboardMonthKey("2027-02", NOW)).toBe("2027-01");
+  it("keeps a past period", () => {
+    expect(parseDashboardPeriod("2026", "12", NOW)).toEqual({
+      year: 2026,
+      month: 12,
+    });
   });
 });
 
@@ -45,23 +51,14 @@ describe("dashboard month options", () => {
 });
 
 describe("buildDashboardPath", () => {
-  it("keeps the collaborator and omits the current month", () => {
+  it("always includes year and month", () => {
+    expect(canonicalDashboardPath(NOW)).toBe("/?year=2027&month=1");
     expect(
       buildDashboardPath({
-        monthKey: "2027-01",
-        currentMonthKey: "2027-01",
+        year: 2026,
+        month: 12,
         colaboratorDocumentId: "c1",
       }),
-    ).toBe("/?colaborator=c1");
-  });
-
-  it("adds a past month to the dashboard path", () => {
-    expect(
-      buildDashboardPath({
-        monthKey: "2026-12",
-        currentMonthKey: "2027-01",
-        colaboratorDocumentId: "c1",
-      }),
-    ).toBe("/?month=2026-12&colaborator=c1");
+    ).toBe("/?year=2026&month=12&colaborator=c1");
   });
 });

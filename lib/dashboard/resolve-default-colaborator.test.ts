@@ -30,7 +30,7 @@ describe("resolveDefaultColaboratorDocumentId", () => {
     ).toBe("c2");
   });
 
-  it("falls back to the first option for staff", () => {
+  it("leaves staff without a collaborator when the query is empty", () => {
     expect(
       resolveDefaultColaboratorDocumentId({
         role: "manager",
@@ -38,6 +38,6 @@ describe("resolveDefaultColaboratorDocumentId", () => {
         searchParam: undefined,
         options: OPTIONS,
       }),
-    ).toBe("c1");
+    ).toBeNull();
   });
 });
