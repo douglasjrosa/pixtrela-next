@@ -351,7 +351,8 @@
   "dashboard": {
     "rankingTitle": "Ranking do mês",
     "rankingMonth": "Referência: {month}",
-    "rankingDescription": "Soma de moedas ganhas no mês corrente",
+    "rankingMonthLabel": "Referência",
+    "rankingDescription": "Soma de moedas ganhas no mês selecionado",
     "rankingEmpty": "Nenhum colaborador no ranking deste mês.",
     "position": "Posição",
     "colaborator": "Colaborador",
@@ -369,6 +370,7 @@
     "consolidatedTitle": "Consolidado dos 3 meses anteriores",
     "consolidatedEmpty": "Sem histórico nos três meses anteriores.",
     "month": "Mês",
+    "year": "Ano",
     "day": "Dia",
     "income": "Ganho",
     "outcome": "Perdido",

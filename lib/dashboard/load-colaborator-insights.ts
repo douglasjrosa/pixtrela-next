@@ -161,11 +161,12 @@ async function loadColaboratorInsightsImpl(
 
 export async function loadColaboratorInsights(
   documentId: string,
+  referenceMonth: Date = new Date(),
 ): Promise<ColaboratorInsightsData> {
   if (!documentId) return EMPTY_INSIGHTS;
 
   try {
-    return await loadColaboratorInsightsImpl(documentId);
+    return await loadColaboratorInsightsImpl(documentId, referenceMonth);
   } catch (error) {
     rethrowIfNavigationError(error);
     return { ...EMPTY_INSIGHTS, colaboratorDocumentId: documentId };

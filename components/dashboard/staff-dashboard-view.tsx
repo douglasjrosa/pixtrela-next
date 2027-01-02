@@ -1,12 +1,19 @@
 import { getTranslations } from "next-intl/server";
 
 import { DashboardInsightsBlock } from "@/components/dashboard/dashboard-insights-block";
+import { DashboardMonthPicker } from "@/components/dashboard/dashboard-month-picker";
 import type { Role } from "@/lib/auth/nav";
 import { canAdjustColaboratorBalance } from "@/lib/auth/permissions";
 import type { BalanceAdjustmentResult } from "@/lib/dashboard/apply-balance-adjustment";
 import { loadColaboratorInsights } from "@/lib/dashboard/load-colaborator-insights";
 import { loadMonthlyRanking } from "@/lib/dashboard/load-monthly-ranking";
 import { monthlyRankingForViewer } from "@/lib/dashboard/ranking-podium";
+import {
+  currentMonthKey,
+  dashboardMonthDate,
+  firstQueryValue,
+  resolveDashboardMonthKey,
+} from "@/lib/dashboard/reference-month";
 import { resolveDefaultColaboratorDocumentId } from "@/lib/dashboard/resolve-default-colaborator";
 import type {
   ColaboratorInsightsData,
@@ -33,7 +40,8 @@ const EMPTY_INSIGHTS: ColaboratorInsightsData = {
 export interface StaffDashboardViewProps {
   role: Role | undefined;
   sessionUserId: string | undefined;
-  colaboratorParam: string | undefined;
+  colaboratorParam: string | string[] | undefined;
+  monthParam: string | string[] | undefined;
   colaboratorOptions: ColaboratorOption[];
   onAdjustBalance: (
     input: BalanceAdjustmentInput,
@@ -44,17 +52,20 @@ export async function StaffDashboardView({
   role,
   sessionUserId,
   colaboratorParam,
+  monthParam,
   colaboratorOptions,
   onAdjustBalance,
 }: StaffDashboardViewProps) {
   const t = await getTranslations("app");
-  const ranking = monthlyRankingForViewer(await loadMonthlyRanking(), role);
+  const currentKey = currentMonthKey();
+  const monthKey = resolveDashboardMonthKey(firstQueryValue(monthParam));
+  const referenceMonth = dashboardMonthDate(monthKey);
 
   const selectedDocumentId = isStaffRole(role)
     ? resolveDefaultColaboratorDocumentId({
         role,
         sessionUserId,
-        searchParam: colaboratorParam,
+        searchParam: firstQueryValue(colaboratorParam),
         options: colaboratorOptions,
       })
     : null;
@@ -64,9 +75,13 @@ export async function StaffDashboardView({
       (option) => option.documentId === selectedDocumentId,
     )?.name ?? "";
 
-  const insights = selectedDocumentId
-    ? await loadColaboratorInsights(selectedDocumentId)
-    : EMPTY_INSIGHTS;
+  const [rankingData, insights] = await Promise.all([
+    loadMonthlyRanking(referenceMonth),
+    selectedDocumentId
+      ? loadColaboratorInsights(selectedDocumentId, referenceMonth)
+      : Promise.resolve(EMPTY_INSIGHTS),
+  ]);
+  const ranking = monthlyRankingForViewer(rankingData, role);
 
   const canAdjustBalance = canAdjustColaboratorBalance(role);
   const [currencies, subtaskCurrency] = canAdjustBalance
@@ -92,6 +107,15 @@ export async function StaffDashboardView({
       <DashboardInsightsBlock
         showRanking
         ranking={ranking}
+        monthKey={monthKey}
+        currentMonthKey={currentKey}
+        monthControl={
+          <DashboardMonthPicker
+            monthKey={monthKey}
+            currentMonthKey={currentKey}
+            colaboratorDocumentId={selectedDocumentId ?? ""}
+          />
+        }
         mode="staff"
         role={role ?? "colaborator"}
         colaboratorOptions={colaboratorOptions}

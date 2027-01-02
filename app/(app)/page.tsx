@@ -5,7 +5,10 @@ import type { Role } from "@/lib/auth/nav";
 import { loadColaboratorOptions } from "@/lib/dashboard/load-colaborator-options";
 
 interface DashboardPageProps {
-  searchParams: Promise<{ colaborator?: string }>;
+  searchParams: Promise<{
+    colaborator?: string | string[];
+    month?: string | string[];
+  }>;
 }
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
@@ -20,6 +23,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       role={role}
       sessionUserId={session?.user?.id}
       colaboratorParam={params.colaborator}
+      monthParam={params.month}
       colaboratorOptions={colaboratorOptions}
       onAdjustBalance={adjustColaboratorBalance}
     />

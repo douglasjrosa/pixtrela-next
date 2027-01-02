@@ -95,9 +95,11 @@ async function loadDrizzleMonthlyRanking(
   };
 }
 
-export async function loadMonthlyRanking(): Promise<MonthlyRankingData> {
+export async function loadMonthlyRanking(
+  referenceMonth: Date = new Date(),
+): Promise<MonthlyRankingData> {
   try {
-    return await loadDrizzleMonthlyRanking();
+    return await loadDrizzleMonthlyRanking(referenceMonth);
   } catch (error) {
     rethrowIfNavigationError(error);
     return EMPTY_RANKING;

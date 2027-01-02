@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -15,28 +16,29 @@ import type { CurrencyRanking } from "@/lib/dashboard/types";
 export interface MonthlyRankingPanelProps {
   month: string;
   currencies: CurrencyRanking[];
+  monthControl?: ReactNode;
 }
 
 export function MonthlyRankingPanel({
   month,
   currencies,
+  monthControl,
 }: MonthlyRankingPanelProps) {
   const t = useTranslations("dashboard");
 
-  if (currencies.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">{t("rankingEmpty")}</p>
-    );
-  }
-
   return (
     <div className="space-y-6">
-      <div>
+      <div className="space-y-2">
         <h2 className="text-xl font-semibold">{t("rankingTitle")}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t("rankingMonth", { month: formatDatePtBr(month) })}
-        </p>
+        {monthControl ?? (
+          <p className="text-sm text-muted-foreground">
+            {t("rankingMonth", { month: formatDatePtBr(month) })}
+          </p>
+        )}
       </div>
+      {currencies.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("rankingEmpty")}</p>
+      ) : null}
       {currencies.map((currency) => (
         <Card key={currency.id}>
           <CardHeader>

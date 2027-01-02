@@ -38,5 +38,22 @@ describe("MonthlyRankingPanel", () => {
     expect(screen.getByText("Estrelas")).toBeInTheDocument();
     expect(screen.getByText("Ana")).toBeInTheDocument();
     expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.getByText("Referência: 01/07/2026")).toBeInTheDocument();
+  });
+
+  it("shows the month control in place of the reference date", () => {
+    renderWithIntl(
+      <MonthlyRankingPanel
+        month={RANKING.month}
+        currencies={[]}
+        monthControl={<label htmlFor="dashboard-month">Referência</label>}
+      />,
+    );
+
+    expect(screen.getByText("Referência")).toBeInTheDocument();
+    expect(screen.queryByText("Referência: 01/07/2026")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Nenhum colaborador no ranking deste mês."),
+    ).toBeInTheDocument();
   });
 });

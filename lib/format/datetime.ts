@@ -57,6 +57,21 @@ export function formatMonthYearPtBr(month: number, year: number): string {
   return formatMonthYear(month, year, "pt-BR");
 }
 
+const MONTH_NAME_REFERENCE_YEAR = 2026;
+
+/** Formats a calendar month name for UI (e.g. Janeiro). */
+export function formatMonthName(month: number, locale: string): string {
+  const date = new Date(
+    Date.UTC(MONTH_NAME_REFERENCE_YEAR, month - 1, 1, 12, 0, 0),
+  );
+  if (Number.isNaN(date.getTime())) return "—";
+  const label = date.toLocaleDateString(locale, {
+    month: "long",
+    timeZone: "UTC",
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 /** Formats dates as dd/mm/yyyy for pt-BR UI. */
 export function formatDatePtBr(value: string | null | undefined): string {
   if (!value) return "—";

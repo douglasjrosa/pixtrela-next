@@ -14,11 +14,14 @@ import { Label } from "@/components/ui/label";
 import type { Role } from "@/lib/auth/nav";
 import { canAdjustColaboratorBalance } from "@/lib/auth/permissions";
 import { NATIVE_SELECT_TALL_CLASS_NAME } from "@/lib/ui/native-select";
+import { buildDashboardPath } from "@/lib/dashboard/reference-month";
 import type { ColaboratorOption } from "@/lib/dashboard/types";
 
 export interface ColaboratorPickerProps {
   options: ColaboratorOption[];
   selectedDocumentId: string;
+  monthKey?: string;
+  currentMonthKey?: string;
   role: Role;
   currencyOptions?: BalanceCurrencyOption[];
   defaultCurrencyId?: string | null;
@@ -33,6 +36,8 @@ export interface ColaboratorPickerProps {
 export function ColaboratorPicker({
   options,
   selectedDocumentId,
+  monthKey,
+  currentMonthKey,
   role,
   currencyOptions = [],
   defaultCurrencyId = null,
@@ -50,6 +55,16 @@ export function ColaboratorPicker({
   function handleChange(event: React.ChangeEvent<HTMLSelectElement>): void {
     const value = event.target.value;
     if (!value) return;
+    if (monthKey && currentMonthKey) {
+      router.push(
+        buildDashboardPath({
+          monthKey,
+          currentMonthKey,
+          colaboratorDocumentId: value,
+        }),
+      );
+      return;
+    }
     router.push(`/?colaborator=${encodeURIComponent(value)}`);
   }
 

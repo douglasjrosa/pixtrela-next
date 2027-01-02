@@ -26,6 +26,8 @@ export interface ColaboratorInsightsSectionProps {
   selectedDocumentId: string;
   selectedName: string;
   insights: ColaboratorInsightsData;
+  monthKey?: string;
+  currentMonthKey?: string;
   currencyRankings: CurrencyRanking[];
   balanceCurrencyOptions?: BalanceCurrencyOption[];
   defaultBalanceCurrencyId?: string | null;
@@ -44,6 +46,8 @@ export function ColaboratorInsightsSection({
   selectedDocumentId,
   selectedName,
   insights,
+  monthKey,
+  currentMonthKey,
   currencyRankings,
   balanceCurrencyOptions = [],
   defaultBalanceCurrencyId = null,
@@ -71,6 +75,8 @@ export function ColaboratorInsightsSection({
         <ColaboratorPicker
           options={colaboratorOptions}
           selectedDocumentId={selectedDocumentId}
+          monthKey={monthKey}
+          currentMonthKey={currentMonthKey}
           role={role}
           currencyOptions={balanceCurrencyOptions}
           defaultCurrencyId={defaultBalanceCurrencyId}
